@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<head>
+    <title>Login Peminjaman Alat</title>
+    <link rel="stylesheet" href="/frontend/asset/style.css">    
+</head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login</title>
+</head>
+<body class="login-page">
+  <form class="login-box" id="loginForm">
+    <div class="login-header">LOGIN</div>
+    <div class="login-body">
+      <input class="input" type="text" id="username" placeholder="Username" autocomplete="username" />
+      <input class="input" type="password" id="password" placeholder="Password" autocomplete="current-password" />
+      <button class="btn" type="submit">Sign in</button>
+      <div class="message" id="message"></div>
+    </div>
+  </form>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+
+      message.textContent = "Memproses login...";
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ username, password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          message.textContent = data.message || "Login gagal.";
+          return;
+        }
+
+        window.location.href = data.redirect;
+      } catch (error) {
+        message.textContent = "Tidak bisa terhubung ke server.";
+      }
+    });
+  </script>
+</body>
+</html>

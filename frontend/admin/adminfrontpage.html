@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Pinjam Alat</title>
+    <link rel="stylesheet" href="/frontend/asset/style.css">
+</head>
+<body class="dashboard-body">
+    <div class="sidebar">
+        <div>
+            <div class="sidebar-header">
+                <div class="profile-circle">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=random" alt="Admin">
+                </div>
+                <div class="header-text">
+                    <h2>Pinjam Alat</h2>
+                    <p>Admin</p>
+                </div>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item" onclick="showSection('dashboard')">Dashboard</div>
+                <div class="menu-item" onclick="showSection('alat'); loadBarang();">Persediaan & Kelola Alat</div>
+                <div class="menu-item" onclick="showSection('peminjaman'); loadPeminjaman();">Semua Peminjaman</div>
+                <div class="menu-item" onclick="showSection('pengguna'); loadUsers();">Kelola Pengguna</div>
+                <div class="menu-item" onclick="logout()">Logout</div>
+            </div>
+        </div>
+        <div class="sidebar-footer">Workshop SIJA</div>
+    </div>
+
+    <div class="main-content">
+        <div id="dashboard" class="section active">
+            <h1>Selamat Datang Admin</h1>
+            <p>Silakan pilih menu di samping untuk mengelola sistem.</p>
+        </div>
+
+        <div id="alat" class="section">
+            <h2>Kelola Alat (Persediaan)</h2>
+            <div style="margin-top: 15px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd;">
+                <h3>Tambah Alat Baru</h3>
+                <div class="form-group">
+                    <input type="text" id="namaAlat" placeholder="Nama Alat">
+                    <input type="number" id="stokAlat" placeholder="Jumlah Stok">
+                    <button onclick="tambahBarang()">Tambah</button>
+                </div>
+            </div>
+            <table id="tableBarang">
+                <thead><tr><th>Nama Alat</th><th>Stok</th><th>Aksi</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="peminjaman" class="section">
+            <h2>Log Peminjaman</h2>
+            <table id="tablePeminjaman">
+                <thead><tr><th>Peminjam</th><th>Alat</th><th>Jumlah</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="pengguna" class="section">
+            <h2>Kelola Pengguna</h2>
+            <div style="margin-top: 15px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd;">
+                <h3>Tambah Pengguna</h3>
+                <div class="form-group">
+                    <input type="text" id="newUsername" placeholder="Username">
+                    <input type="password" id="newPassword" placeholder="Password">
+                    <select id="newRole">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <button onclick="tambahUser()">Tambah</button>
+                </div>
+            </div>
+            <table id="tableUsers">
+                <thead><tr><th>Username</th><th>Role</th><th>Aksi</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/';
+        }
+
+        // --- BARANG (TOOLS) ---
+        async function loadBarang() {
+            const res = await fetch('/api/barang');
+            const data = await res.json();
+            const tbody = document.querySelector('#tableBarang tbody');
+            tbody.innerHTML = data.map(b => `
+                <tr>
+                    <td>${b.nama}</td>
+                    <td>${b.stok}</td>
+                    <td>
+                        <button class="btn-danger" onclick="hapusBarang('${b._id}')">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function tambahBarang() {
+            const nama = document.getElementById('namaAlat').value;
+            const stok = document.getElementById('stokAlat').value;
+            await fetch('/api/barang', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nama, stok })
+            });
+            document.getElementById('namaAlat').value = '';
+            document.getElementById('stokAlat').value = '';
+            loadBarang();
+        }
+
+        async function hapusBarang(id) {
+            if(confirm("Hapus alat ini?")) {
+                await fetch(`/api/barang/${id}`, { method: 'DELETE' });
+                loadBarang();
+            }
+        }
+
+        // --- PEMINJAMAN LOGS ---
+        async function loadPeminjaman() {
+            const res = await fetch('/api/peminjaman');
+            const data = await res.json();
+            const tbody = document.querySelector('#tablePeminjaman tbody');
+            tbody.innerHTML = data.map(p => `
+                <tr>
+                    <td>${p.user ? p.user.username : 'Unknown'}</td>
+                    <td>${p.barang ? p.barang.nama : 'Alat Dihapus'}</td>
+                    <td>${p.jumlah}</td>
+                    <td>${new Date(p.tanggalPinjam).toLocaleDateString('id-ID')}</td>
+                    <td>${new Date(p.tanggalKembali).toLocaleDateString('id-ID')}</td>
+                    <td><strong>${p.status}</strong></td>
+                </tr>
+            `).join('');
+        }
+
+        // --- USERS ---
+        async function loadUsers() {
+            const res = await fetch('/api/admin/users');
+            const data = await res.json();
+            const tbody = document.querySelector('#tableUsers tbody');
+            tbody.innerHTML = data.map(u => `
+                <tr>
+                    <td>${u.username}</td>
+                    <td>${u.role}</td>
+                    <td>
+                        <button class="btn-danger" onclick="hapusUser('${u._id}')">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function tambahUser() {
+            const username = document.getElementById('newUsername').value;
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            const res = await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            });
+            const data = await res.json();
+            if(res.ok) {
+                document.getElementById('newUsername').value = '';
+                document.getElementById('newPassword').value = '';
+                loadUsers();
+            } else {
+                alert(data.message);
+            }
+        }
+
+        async function hapusUser(id) {
+            if(confirm("Hapus user ini?")) {
+                await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+                loadUsers();
+            }
+        }
+    </script>
+</body>
+</html>
